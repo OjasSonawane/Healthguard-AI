@@ -9,10 +9,10 @@ import { Server } from "socket.io";
 dotenv.config({ path: "key.env" });
 
 const app = express();
-const httpServer = createServer(app); // Wrap Express inside HTTP server
+const httpServer = createServer(app);
 const io = new Server(httpServer, {
   cors: {
-    origin: "*", // ⚠️ change "*" to your frontend domain in production
+    origin: "*", 
     methods: ["GET", "POST"],
   },
 });
@@ -25,10 +25,48 @@ app.use(express.json({ limit: "10mb" }));
 app.use(express.urlencoded({ limit: "10mb", extended: true }));
 app.use(express.static("public"));
 
+// ================= SSE Setup =================
+let clients = [];
+
+app.get("/api/users/stream", (req, res) => {
+  res.setHeader("Content-Type", "text/event-stream");
+  res.setHeader("Cache-Control", "no-cache");
+  res.setHeader("Connection", "keep-alive");
+  res.flushHeaders();
+
+  clients.push(res);
+
+  req.on("close", () => {
+    clients = clients.filter(client => client !== res);
+  });
+});
+
+function notifyNewUser(user) {
+  clients.forEach(client => {
+    client.write(`data: ${JSON.stringify(user)}\n\n`);
+  });
+}
+
 // ================= AI Chat (Gemini) =================
 app.post("/api/ask", async (req, res) => {
   const { message } = req.body;
   if (!message) return res.status(400).json({ error: "Message is required" });
+
+  const healthKeywords = [
+    "health", "doctor", "medicine", "fitness", "exercise",
+    "diet", "nutrition", "yoga", "mental", "wellness",
+    "symptoms", "treatment", "illness", "disease",
+    "therapy", "medication", "home remedies", "healthcare"
+  ];
+  const isHealthQuery = healthKeywords.some(kw =>
+    message.toLowerCase().includes(kw)
+  );
+
+  if (!isHealthQuery) {
+    return res.json({
+      answer: "❌ Sorry, I can only help with health-related questions."
+    });
+  }
 
   try {
     const response = await fetch(
@@ -37,6 +75,15 @@ app.post("/api/ask", async (req, res) => {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
+          systemInstruction: {
+            role: "system",
+            parts: [
+              {
+                text: `You are HealthGuard AI. Only answer health-related questions (fitness, diet, medicine, mental health, wellness).
+If the user asks anything else, politely say: "Sorry, I can only help with health-related questions."`
+              }
+            ]
+          },
           contents: [{ role: "user", parts: [{ text: message }] }],
         }),
       }
@@ -61,79 +108,64 @@ app.post("/api/ask", async (req, res) => {
 
 // ================= Register =================
 app.post("/api/register", async (req, res) => {
-  const { name, email, password, photoUrl } = req.body;
+  const { name, email, password, gender, country_code, phone_number } = req.body;
 
-  if (!name || !email || !password) {
-    return res
-      .status(400)
-      .json({ error: "Name, Email and Password are required" });
+  if (!name || !email || !password || !gender || !country_code || !phone_number) {
+    return res.status(400).json({ error: "All fields are required" });
   }
 
   try {
-    // insert user
-    const [result] = await db.execute(
-      `INSERT INTO users (name, email, password) VALUES (?, ?, ?)`,
-      [name, email, password]
+    const [existing] = await db.execute(
+      "SELECT * FROM users WHERE email = ?",
+      [email]
     );
-    const userId = result.insertId;
 
-    // optional photo
-    if (photoUrl) {
-      await db.execute(
-        `INSERT INTO photos (user_id, photo_url) VALUES (?, ?)`,
-        [userId, photoUrl]
-      );
-    }
-
-    // ✅ Emit new user event to admin panel
-    io.emit("newUser", { id: userId, name, email });
-
-    res.json({ success: true, message: "Registration successful" });
-  } catch (err) {
-    if (err.code === "ER_DUP_ENTRY") {
+    if (existing.length > 0) {
       return res.status(400).json({ error: "Email already registered" });
     }
+
+    // Insert new user
+    const [result] = await db.execute(
+      `INSERT INTO users (name, email, password, gender, country_code, phone_number)
+       VALUES (?, ?, ?, ?, ?, ?)`,
+      [name, email, password, gender, country_code, phone_number]
+    );
+
+    const userId = result.insertId;
+
+    const newUser = {
+      user_id: userId,
+      name,
+      email,
+      gender,
+      country_code,
+      phone_number
+    };
+
+    io.emit("newUser", newUser);
+    notifyNewUser(newUser);
+
+    res.json({ success: true, message: "Registration successful", user_id: userId });
+
+  } catch (err) {
     console.error("Error registering user:", err);
     res.status(500).json({ error: "Failed to register user" });
   }
 });
 
-// ================= Login =================
-app.post("/api/login", async (req, res) => {
-  const { email, password } = req.body;
-  if (!email || !password)
-    return res.status(400).json({ error: "Email and Password are required" });
-
-  try {
-    const [rows] = await db.execute(
-      `SELECT * FROM users WHERE email = ? AND password = ?`,
-      [email, password]
-    );
-
-    if (rows.length === 0) {
-      return res.status(401).json({ error: "Invalid credentials" });
-    }
-
-    res.json({ success: true, message: "Login successful", user: rows[0] });
-  } catch (err) {
-    console.error("Error logging in user:", err);
-    res.status(500).json({ error: "Login failed" });
-  }
-});
 
 // ================= Messages =================
 app.post("/api/messages", async (req, res) => {
   const { user_id, content, is_user } = req.body;
   if (!user_id || !content)
-    return res
-      .status(400)
-      .json({ error: "user_id and content are required" });
+    return res.status(400).json({ error: "user_id and content are required" });
 
   try {
     const [result] = await db.execute(
       "INSERT INTO messages (user_id, content, is_user) VALUES (?, ?, ?)",
       [user_id, content, is_user ? 1 : 0]
     );
+
     res.json({ success: true, message_id: result.insertId });
   } catch (err) {
     console.error("Error saving message:", err);
@@ -148,10 +180,36 @@ app.get("/api/messages/:user_id", async (req, res) => {
       "SELECT * FROM messages WHERE user_id = ? ORDER BY created_at ASC",
       [user_id]
     );
-    res.json({ success: true, history: rows });
+    res.json({ messages: rows });
   } catch (err) {
     console.error("Error fetching messages:", err);
-    res.status(500).json({ error: "Failed to fetch chat history" });
+    res.status(500).json({ error: "Failed to fetch messages" });
+  }
+});
+
+// ================= LOGIN =================
+app.post("/api/login", async (req, res) => {
+  const { email, password } = req.body;
+
+  if (!email || !password) {
+    return res.status(400).json({ error: "Email and password are required" });
+  }
+
+  try {
+    const [rows] = await db.execute(
+      "SELECT * FROM users WHERE email = ? AND password = ?",
+      [email, password]
+    );
+
+    if (rows.length === 0) {
+      return res.status(401).json({ error: "Invalid email or password" });
+    }
+
+    const user = rows[0];
+    res.json({ user });
+  } catch (err) {
+    console.error("Login error:", err);
+    res.status(500).json({ error: "Failed to login" });
   }
 });
 
@@ -159,10 +217,12 @@ app.get("/api/messages/:user_id", async (req, res) => {
 app.get("/api/users", async (req, res) => {
   try {
     const [rows] = await db.execute(`
-      SELECT u.id, u.name, u.email, COUNT(m.id) AS total_chats
+      SELECT 
+        u.user_id, u.name, u.email, u.gender, u.country_code, u.phone_number,
+        COUNT(m.message_id) AS message_count
       FROM users u
-      LEFT JOIN messages m ON u.id = m.user_id
-      GROUP BY u.id
+      LEFT JOIN messages m ON u.user_id = m.user_id
+      GROUP BY u.user_id
       ORDER BY u.created_at DESC
     `);
     res.json({ users: rows });
@@ -171,29 +231,6 @@ app.get("/api/users", async (req, res) => {
     res.status(500).json({ error: "Database error" });
   }
 });
-
-// ================= Socket.IO =================
-io.on("connection", (socket) => {
-  console.log("👤 Admin connected:", socket.id);
-
-  socket.on("disconnect", () => {
-    console.log("❌ Admin disconnected:", socket.id);
-  });
-});
-let activeUsers = 0;
-
-io.on("connection", (socket) => {
-  console.log("🟢 A user connected");
-  activeUsers++;
-  io.emit("activeUsers", activeUsers);
-
-  socket.on("disconnect", () => {
-    console.log("🔴 A user disconnected");
-    activeUsers--;
-    io.emit("activeUsers", activeUsers);
-  });
-});
-
 
 // ================= Server Start =================
 httpServer.listen(PORT, () => {

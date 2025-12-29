@@ -21,6 +21,9 @@ document.addEventListener("DOMContentLoaded", () => {
       const email = formData.get("email");
       const password = formData.get("password");
       const confirmPassword = formData.get("confirmPassword");
+      const gender = formData.get("gender");
+      const country_code = formData.get("country_code");
+      const phone_number = formData.get("phone_number");
 
       if (password !== confirmPassword) {
         alert("Passwords do not match!");
@@ -31,8 +34,16 @@ document.addEventListener("DOMContentLoaded", () => {
         const res = await fetch("/api/register", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ name, email, password }),
+          body: JSON.stringify({
+            name,
+            email,
+            password,
+            gender,
+            country_code,
+            phone_number,
+          }),
         });
+
         const data = await res.json();
 
         if (res.ok) {
@@ -229,35 +240,45 @@ document.addEventListener("DOMContentLoaded", () => {
                                 <input type="password" name="confirmPassword" required class="w-full px-4 py-3 form-input rounded-xl" placeholder="Confirm your password">
                             </div>
                         </div>
+                        <!-- Gender -->
+    <div>
+        <label class="block text-sm font-medium mb-2">Gender *</label>
+        <select name="gender" required 
+                class="w-full px-4 py-3 form-input rounded-xl">
+            <option value="" disabled selected>Select your gender</option>
+            <option value="male">Male</option>
+            <option value="female">Female</option>
+            <option value="other">Other</option>
+        </select>
+    </div>
 
-                        <div>
-                            <label class="block text-sm font-medium mb-2">Profile Photo</label>
-                            <div class="border-2 border-dashed border-gray-600 rounded-2xl p-6 text-center cursor-pointer hover:border-blue-400 transition-colors" onclick="openCameraModal()">
-                                <i class="fas fa-camera text-3xl text-gray-400 mb-3"></i>
-                                <p class="text-gray-400 mb-2">Click to upload or capture photo</p>
-                                <p class="text-sm text-gray-500">Supported formats: JPG, PNG or use camera</p>
-                                <input type="file" id="photoInput" accept="image/*" class="hidden" onchange="handlePhotoUpload(event)">
-                            </div>
-                            <div id="photoPreview" class="hidden mt-4 text-center">
-                                <img id="previewImage" src="" class="w-32 h-32 object-cover rounded-xl mx-auto border-2 border-blue-400">
-                                <div class="mt-2 flex justify-center space-x-3">
-                                    <button type="button" onclick="document.getElementById('photoInput').click()" class="text-blue-400 text-sm">
-                                        Upload Different
-                                    </button>
-                                    <button type="button" onclick="openCameraModal()" class="text-blue-400 text-sm">
-                                        Take New Photo
-                                    </button>
-                                </div>
-                            </div>
-                        </div>
+        <!-- Mobile Number with Country -->
+    <div>
+        <label class="block text-sm font-medium mb-2">Mobile Number *</label>
+        <div class="flex">
+        <!-- Country code -->
+        <select 
+        name="country_code" 
+        required
+        class="px-3 py-3 form-input rounded-l-xl border-r-0"
+        >
+        <option value="+91" selected>+91</option>
+        </select>
 
-                        <div class="flex items-center">
-                            <input type="checkbox" id="terms" class="mr-3 form-input rounded">
-                            <label for="terms" class="text-sm text-gray-300">
-                                I agree to the <a href="#" class="text-blue-400 hover:underline">Terms of Service</a> and 
-                                <a href="#" class="text-blue-400 hover:underline">Privacy Policy</a>
-                            </label>
-                        </div>
+        <!-- Phone number -->
+        <input 
+        type="tel" 
+        name="phone_number" 
+        required
+        pattern="[0-9]{6,15}" 
+        class="w-full px-4 py-3 form-input rounded-r-xl" 
+        placeholder="Enter your mobile number"
+        >
+            </div>
+        </div>
+    </div>
+</div>
+                       <br><br>
 
                         <button type="submit" class="w-full gradient-bg py-4 rounded-xl font-semibold text-lg hover:opacity-90 transition-opacity">
                             <i class="fas fa-user-plus mr-2"></i>Create Account
@@ -274,10 +295,10 @@ document.addEventListener("DOMContentLoaded", () => {
                     </div>
                 </div>
 
-                <div class="text-center mt-8">
+                <!-- <div class="text-center mt-8">
                     <button onclick="navigateTo('home')" class="text-gray-400 hover:text-white transition-colors">
                         <i class="fas fa-arrow-left mr-2"></i>Back to Home
-                    </button>
+                    </button> -->
                 </div>
             </div>
         </div>
@@ -364,7 +385,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
                 <div class="text-center mt-8">
                     <button onclick="navigateTo('home')" class="text-gray-400 hover:text-white transition-colors">
-                        <i class="fas fa-arrow-left mr-2"></i>Back to Home
+                        <i class="fas fa-arrow-left mr-2"></i>Logout and Back to Home
                     </button>
                 </div>
             </div>
@@ -399,7 +420,7 @@ document.addEventListener("DOMContentLoaded", () => {
                                 <input type="checkbox" id="remember" class="mr-3 form-input rounded">
                                 <label for="remember" class="text-sm text-gray-300">Remember me</label>
                             </div>
-                            <a href="#" class="text-sm text-blue-400 hover:underline">Forgot password?</a>
+                            <!-- <a href="#" class="text-sm text-blue-400 hover:underline">Forgot password?</a> -->
                         </div>
 
                         <button type="submit" class="w-full gradient-bg py-4 rounded-xl font-semibold text-lg hover:opacity-90 transition-opacity">
@@ -417,52 +438,14 @@ document.addEventListener("DOMContentLoaded", () => {
                     </div>
                 </div>
 
-                <div class="text-center mt-8">
+                <!-- <div class="text-center mt-8">
                     <button onclick="navigateTo('home')" class="text-gray-400 hover:text-white transition-colors">
                         <i class="fas fa-arrow-left mr-2"></i>Back to Home
-                    </button>
+                    </button> -->
                 </div>
             </div>
         </div>
     </main>
-
-    <!-- Camera Modal -->
-    <div id="cameraModal" class="fixed inset-0 bg-black bg-opacity-80 flex items-center justify-center z-50 hidden">
-        <div class="glass-effect p-6 rounded-3xl w-full max-w-md mx-4">
-            <div class="flex justify-between items-center mb-4">
-                <h3 class="text-xl font-semibold gradient-text">Take a Photo</h3>
-                <button onclick="closeCameraModal()" class="w-8 h-8 rounded-full glass-effect flex items-center justify-center hover:bg-red-500/20 transition-colors">
-                    <i class="fas fa-times"></i>
-                </button>
-            </div>
-            
-            <div class="mb-4">
-                <video id="cameraVideo" autoplay playsinline class="glass-effect"></video>
-                <canvas id="cameraCanvas" class="hidden"></canvas>
-            </div>
-            
-            <div class="camera-controls">
-                <button id="captureBtn" onclick="capturePhoto()" class="px-4 py-2 gradient-bg rounded-full">
-                    <i class="fas fa-camera mr-2"></i>Capture
-                </button>
-                <button id="switchCameraBtn" onclick="switchCamera()" class="px-4 py-2 glass-effect rounded-full">
-                    <i class="fas fa-sync-alt mr-2"></i>Switch Camera
-                </button>
-            </div>
-            
-            <div id="capturePreview" class="hidden mt-4 text-center">
-                <img id="capturedImg" src="" class="w-full rounded-xl mb-4">
-                <div class="flex justify-center space-x-3">
-                    <button onclick="retakePhoto()" class="px-4 py-2 glass-effect rounded-full">
-                        <i class="fas fa-redo mr-2"></i>Retake
-                    </button>
-                    <button onclick="usePhoto()" class="px-4 py-2 gradient-bg rounded-full">
-                        <i class="fas fa-check mr-2"></i>Use Photo
-                    </button>
-                </div>
-            </div>
-        </div>
-    </div>
 
     <!-- Auth Required Modal -->
     <div id="authModal" class="fixed inset-0 bg-black bg-opacity-80 flex items-center justify-center z-50 hidden">

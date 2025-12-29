@@ -8,65 +8,68 @@
   <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
   <link rel="stylesheet" href="styleadmin.css">
 
-  <!-- Socket.IO -->
-  <script src="https://cdn.socket.io/4.7.2/socket.io.min.js"></script>
+<script>
+  const API_BASE = "http://localhost:3000"; 
 
-  <script>
-    const API_URL = "http://localhost:3000"; // your backend
-    const socket = io(API_URL);
+window.onload = function () {
+  const tbody = document.querySelector(".users-table tbody");
+  const totalUsersEl = document.getElementById("total-users");
+  const activeCountEl = document.getElementById("active-count");
 
-    async function fetchUsers() {
-      try {
-        const response = await fetch(`${API_URL}/api/users`);
-        const data = await response.json();
+  // Load all users initially
+  async function loadUsers() {
+    try {
+      const res = await fetch(`${API_BASE}/api/users`);
+      const data = await res.json();
 
-        if (response.ok) {
-          const users = data.users || [];
+      tbody.innerHTML = "";
 
-          document.getElementById("total-users").textContent = users.length;
+      if (data.users.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="4">No users found</td></tr>`;
+      } else {
+        data.users.forEach(user => {
+          // Determine status
+          const statusText = user.message_count > 0 ? "Active" : "Inactive";
+          const statusClass = user.message_count > 0 ? "active" : "inactive";
 
-          const tbody = document.querySelector(".users-table tbody");
-          tbody.innerHTML = "";
+          const tr = document.createElement("tr");
+          tr.innerHTML = `
+            <td>${user.name}</td>
+            <td>${user.email}</td>
+            <td><span class="status ${statusClass}">${statusText}</span></td>
+            <td>${user.message_count || 0}</td>
+          `;
+          tbody.appendChild(tr);
+        });
 
-          users.forEach(user => addUserRow(user));
-        }
-      } catch (err) {
-        console.error("Error fetching users:", err);
+        totalUsersEl.textContent = data.users.length;
+        activeCountEl.textContent = data.users.filter(u => u.message_count > 0).length;
       }
+    } catch (err) {
+      console.error("Failed to load users:", err);
     }
+  }
 
-    function addUserRow(user) {
-      const tbody = document.querySelector(".users-table tbody");
-      const row = document.createElement("tr");
-      row.innerHTML = `
-        <td>${user.name}</td>
-        <td>${user.email}</td>
-        <td>Active</td>
-        <td>${user.total_chats || 0}</td>
-      `;
-      tbody.appendChild(row);
-    }
+  // Refresh every 10 seconds
+  setInterval(loadUsers, 10000);
 
-    // Real-time: listen for new users
-    socket.on("newUser", (user) => {
-      console.log("📩 New user added:", user);
-      addUserRow(user);
+  // Initial load
+  loadUsers();
 
-      // update total count
-      const totalElem = document.getElementById("total-users");
-      totalElem.textContent = parseInt(totalElem.textContent) + 1;
-    });
+  // Live date & time
+  function updateDateTime() {
+    document.getElementById("liveDateTime").textContent = new Date().toLocaleString();
+  }
+  setInterval(updateDateTime, 1000);
 
-    // Live clock
-    function updateDateTime() {
-      const now = new Date();
-      document.getElementById("liveDateTime").textContent = now.toLocaleString();
-    }
-    setInterval(updateDateTime, 1000);
+  // Init
+  updateDateTime();
+};
 
-    window.onload = fetchUsers;
-  </script>
-</head>
+</script>
+
+
+
 <body>
 
   <!-- Sidebar -->
@@ -85,10 +88,10 @@
       <i class="fas fa-home"></i>
       <span class="nav-label">Dashboard</span>
     </div>
-    <div class="nav-item">
+    <!-- <div class="nav-item">
       <i class="fas fa-users"></i>
       <span class="nav-label">Users</span>
-    </div>
+    </div> -->
     
     <div class="sidebar-footer">
       <button class="logout-btn" onclick="window.location.href='index.html'">

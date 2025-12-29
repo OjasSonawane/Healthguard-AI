@@ -1,0 +1,18 @@
+"filename", "language", "JSON", "HTML", "PostCSS", "JavaScript", "MS SQL", "comment", "blank", "total"
+"/Users/ojas/Desktop/WORKSPACE/Projects/healthguard-app/DB.sql", "MS SQL", 0, 0, 0, 0, 26, 3, 3, 32
+"/Users/ojas/Desktop/WORKSPACE/Projects/healthguard-app/db.js", "JavaScript", 0, 0, 0, 11, 0, 0, 4, 15
+"/Users/ojas/Desktop/WORKSPACE/Projects/healthguard-app/package-lock.json", "JSON", 1256, 0, 0, 0, 0, 0, 1, 1257
+"/Users/ojas/Desktop/WORKSPACE/Projects/healthguard-app/package.json", "JSON", 20, 0, 0, 0, 0, 0, 1, 21
+"/Users/ojas/Desktop/WORKSPACE/Projects/healthguard-app/public/admin-login.css", "PostCSS", 0, 0, 107, 0, 0, 10, 18, 135
+"/Users/ojas/Desktop/WORKSPACE/Projects/healthguard-app/public/admin-login.html", "HTML", 0, 40, 0, 0, 0, 0, 6, 46
+"/Users/ojas/Desktop/WORKSPACE/Projects/healthguard-app/public/admin-login.js", "JavaScript", 0, 0, 0, 11, 0, 4, 4, 19
+"/Users/ojas/Desktop/WORKSPACE/Projects/healthguard-app/public/admin.html", "HTML", 0, 145, 0, 0, 0, 10, 25, 180
+"/Users/ojas/Desktop/WORKSPACE/Projects/healthguard-app/public/admin.js", "JavaScript", 0, 0, 0, 60, 0, 7, 10, 77
+"/Users/ojas/Desktop/WORKSPACE/Projects/healthguard-app/public/index.html", "HTML", 0, 412, 0, 0, 0, 20, 43, 475
+"/Users/ojas/Desktop/WORKSPACE/Projects/healthguard-app/public/main.js", "JavaScript", 0, 0, 0, 285, 0, 18, 55, 358
+"/Users/ojas/Desktop/WORKSPACE/Projects/healthguard-app/public/script.js", "JavaScript", 0, 0, 0, 109, 0, 8, 21, 138
+"/Users/ojas/Desktop/WORKSPACE/Projects/healthguard-app/public/style.css", "PostCSS", 0, 0, 218, 0, 0, 0, 43, 261
+"/Users/ojas/Desktop/WORKSPACE/Projects/healthguard-app/public/styleadmin.css", "PostCSS", 0, 0, 521, 0, 0, 7, 99, 627
+"/Users/ojas/Desktop/WORKSPACE/Projects/healthguard-app/public/test.html", "HTML", 0, 163, 0, 0, 0, 70, 15, 248
+"/Users/ojas/Desktop/WORKSPACE/Projects/healthguard-app/server.js", "JavaScript", 0, 0, 0, 193, 0, 8, 37, 238
+"Total", "-", 1276, 760, 846, 669, 26, 165, 385, 4127
